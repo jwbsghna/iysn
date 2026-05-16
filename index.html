@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MLBB Account Creation Date Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #0a0f1e, #0c1222);
+            font-family: 'Segoe UI', system-ui;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .card {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(18,23,42,0.95);
+            border-radius: 32px;
+            padding: 28px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.4);
+        }
+        h1 {
+            font-size: 24px;
+            background: linear-gradient(135deg, #ffb347, #ff6b35);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .sub {
+            text-align: center;
+            color: #8f9bb5;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+        .input-group {
+            background: #0b0f1a;
+            border-radius: 20px;
+            padding: 4px 18px;
+            margin-bottom: 18px;
+            border: 1px solid #2a2f42;
+        }
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: #8f9bb5;
+            margin-top: 10px;
+        }
+        .input-group input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 12px 0;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+        button {
+            width: 100%;
+            background: linear-gradient(90deg, #ff5e3a, #ff2e5e);
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 24px;
+            background: #0b0f1a;
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid #2a2f42;
+            display: none;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .info-label {
+            color: #8f9bb5;
+        }
+        .info-value {
+            color: white;
+            font-weight: 500;
+            word-break: break-all;
+            text-align: right;
+            max-width: 60%;
+        }
+        .loading {
+            text-align: center;
+            color: #ffb347;
+            margin-top: 16px;
+            display: none;
+        }
+        .error {
+            background: #ff2e5e20;
+            border: 1px solid #ff2e5e;
+            border-radius: 16px;
+            padding: 12px;
+            margin-top: 16px;
+            color: #ff8a8a;
+            display: none;
+            font-size: 13px;
+        }
+        .footer {
+            font-size: 11px;
+            color: #5a6279;
+            text-align: center;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📅 MLBB ACCOUNT AGE CHECKER</h1>
+    <div class="sub">Cek tanggal pertama kali akun MLBB dibuat (Real Data)</div>
+
+    <div class="input-group">
+        <label>📧 EMAIL MOONTON</label>
+        <input type="email" id="email" placeholder="akun@email.com" autocomplete="off">
+    </div>
+    <div class="input-group">
+        <label>🔒 PASSWORD</label>
+        <input type="password" id="password" placeholder="Kata sandi akun">
+    </div>
+
+    <button id="checkBtn">🔍 CEK TANGGAL PEMBUATAN AKUN</button>
+
+    <div class="loading" id="loading">⏳ Login & mengambil data dari server Moonton (butuh beberapa detik)...</div>
+    <div class="error" id="errorBox"></div>
+
+    <div class="result" id="resultArea">
+        <div class="info-row">
+            <span class="info-label">📅 TANGGAL DIBUAT</span>
+            <span class="info-value" id="creationDate">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">🆔 USER ID</span>
+            <span class="info-value" id="userId">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">🌍 SERVER ZONE</span>
+            <span class="info-value" id="zone">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">📛 USERNAME</span>
+            <span class="info-value" id="username">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">📧 EMAIL</span>
+            <span class="info-value" id="resultEmail">-</span>
+        </div>
+    </div>
+    <div class="footer">⚠️ Data diambil secara real dari halaman akun Moonton. Pastikan kredensial benar.</div>
+</div>
+
+<script>
+    const API_URL = window.location.origin + '/api/check-creation-date';
+    
+    const checkBtn = document.getElementById('checkBtn');
+    const emailInput = document.getElementById('email');
+    const passInput = document.getElementById('password');
+    const loadingDiv = document.getElementById('loading');
+    const errorBox = document.getElementById('errorBox');
+    const resultDiv = document.getElementById('resultArea');
+    
+    checkBtn.addEventListener('click', async () => {
+        const email = emailInput.value.trim();
+        const password = passInput.value.trim();
+        
+        if (!email || !password) {
+            errorBox.innerText = '❌ Email dan password harus diisi!';
+            errorBox.style.display = 'block';
+            setTimeout(() => errorBox.style.display = 'none', 3000);
+            return;
+        }
+        
+        // Reset UI
+        resultDiv.style.display = 'none';
+        errorBox.style.display = 'none';
+        loadingDiv.style.display = 'block';
+        checkBtn.disabled = true;
+        
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await response.json();
+            
+            if (!data.success) {
+                throw new Error(data.error || 'Gagal mengambil data');
+            }
+            
+            // Tampilkan hasil
+            document.getElementById('creationDate').innerText = data.creation_date || 'Tidak diketahui';
+            document.getElementById('userId').innerText = data.user_id || '-';
+            document.getElementById('zone').innerText = data.zone || '-';
+            document.getElementById('username').innerText = data.username || '-';
+            document.getElementById('resultEmail').innerText = data.email;
+            
+            resultDiv.style.display = 'block';
+            
+        } catch (err) {
+            errorBox.innerText = `❌ Error: ${err.message}`;
+            errorBox.style.display = 'block';
+        } finally {
+            loadingDiv.style.display = 'none';
+            checkBtn.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
